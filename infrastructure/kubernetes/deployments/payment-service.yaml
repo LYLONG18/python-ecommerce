@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: ecommerce-microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -U payment_user -d payment_db; do sleep 3; done"]
+      containers:
+        - name: payment-service
+          image: profashion/payment-service:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ec"]
+          args:
+            - python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload
+          envFrom:
+            - configMapRef:
+                name: services-config
+          env:
+            - name: DB_NAME
+              value: "payment_db"
+            - name: DB_USER
+              value: "payment_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: PAYMENT_DB_PASSWORD
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: PAYMENT_SERVICE_SECRET_KEY
+            - name: INTERNAL_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: INTERNAL_SERVICE_KEY
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: JWT_SECRET_KEY
+            - name: BAKONG_ACCOUNT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_ACCOUNT_ID
+            - name: BAKONG_MERCHANT_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_MERCHANT_NAME
+            - name: BAKONG_MERCHANT_CITY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_MERCHANT_CITY
+            - name: BAKONG_PHONE_NUMBER
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_PHONE_NUMBER
+            - name: BAKONG_API_URL
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_API_URL
+            - name: BAKONG_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: BAKONG_API_TOKEN
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: 8000
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              memory: 320Mi

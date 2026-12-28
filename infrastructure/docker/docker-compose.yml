@@ -1,0 +1,189 @@
+name: profashion
+
+x-django: &django
+  restart: unless-stopped
+  command: ["sh", "-ec", "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload"]
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=4)"]
+    interval: 10s
+    timeout: 5s
+    start_period: 45s
+    retries: 5
+
+x-settings: &settings
+  DJANGO_DEBUG: "${DJANGO_DEBUG:-False}"
+  DJANGO_ALLOWED_HOSTS: "${DJANGO_ALLOWED_HOSTS:-*}"
+  DB_ENGINE: django.db.backends.postgresql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  user-service:
+    <<: *django
+    image: profashion/user-service:local
+    build: ../../backend/services/user-service
+    ports: ["127.0.0.1:8001:8000"]
+    environment:
+      <<: *settings
+      DB_NAME: user_db
+      DB_USER: user_user
+      DB_PASSWORD: ${USER_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      DJANGO_SECRET_KEY: ${USER_SERVICE_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+
+  product-service:
+    <<: *django
+    image: profashion/product-service:local
+    build: ../../backend/services/product-service
+    ports: ["127.0.0.1:8002:8000"]
+    environment:
+      <<: *settings
+      DB_NAME: product_db
+      DB_USER: product_user
+      DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      DJANGO_SECRET_KEY: ${PRODUCT_SERVICE_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+
+  order-service:
+    <<: *django
+    image: profashion/order-service:local
+    build: ../../backend/services/order-service
+    ports: ["127.0.0.1:8003:8000"]
+    environment:
+      <<: *settings
+      DB_NAME: order_db
+      DB_USER: order_user
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      DJANGO_SECRET_KEY: ${ORDER_SERVICE_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      PRODUCT_SERVICE_URL: http://product-service:8000
+      PAYMENT_SERVICE_URL: http://payment-service:8000
+      NOTIFICATION_SERVICE_URL: http://notification-service:8000
+      DEFAULT_TAX_RATE: "${DEFAULT_TAX_RATE:-}"
+
+  payment-service:
+    <<: *django
+    image: profashion/payment-service:local
+    build: ../../backend/services/payment-service
+    ports: ["127.0.0.1:8004:8000"]
+    environment:
+      <<: *settings
+      DB_NAME: payment_db
+      DB_USER: payment_user
+      DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      DJANGO_SECRET_KEY: ${PAYMENT_SERVICE_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      ORDER_SERVICE_URL: http://order-service:8000
+      BAKONG_ACCOUNT_ID: "${BAKONG_ACCOUNT_ID:-}"
+      BAKONG_MERCHANT_NAME: "${BAKONG_MERCHANT_NAME:-}"
+      BAKONG_MERCHANT_CITY: "${BAKONG_MERCHANT_CITY:-}"
+      BAKONG_PHONE_NUMBER: "${BAKONG_PHONE_NUMBER:-}"
+      BAKONG_API_URL: "${BAKONG_API_URL:-}"
+      BAKONG_API_TOKEN: "${BAKONG_API_TOKEN:-}"
+
+  notification-service:
+    <<: *django
+    image: profashion/notification-service:local
+    build: ../../backend/services/notification-service
+    ports: ["127.0.0.1:8005:8000"]
+    environment: &notification
+      <<: *settings
+      DB_NAME: notification_db
+      DB_USER: notification_user
+      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      DJANGO_SECRET_KEY: ${NOTIFICATION_SERVICE_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Run node infrastructure/docker/init-env.mjs or fill .env}
+
+  notification-worker:
+    image: profashion/notification-service:local
+    pull_policy: never
+    restart: unless-stopped
+    command: ["python", "manage.py", "notification_worker"]
+    depends_on:
+      notification-service:
+        condition: service_healthy
+    environment:
+      <<: *notification
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+
+  gateway:
+    image: profashion/gateway:local
+    build: ../../backend/api-gateway
+    restart: unless-stopped
+    ports: ["127.0.0.1:80:80"]
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
+  web:
+    image: profashion/web:local
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args:
+        APP: web
+        GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+        BAKONG_ACCOUNT_ID: "${BAKONG_ACCOUNT_ID:-}"
+        BAKONG_MERCHANT_NAME: "${BAKONG_MERCHANT_NAME:-}"
+    restart: unless-stopped
+    ports: ["127.0.0.1:4200:80"]
+    depends_on: [gateway]
+
+  admin:
+    image: profashion/admin:local
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args:
+        APP: admin
+    restart: unless-stopped
+    ports: ["127.0.0.1:4201:80"]
+    depends_on: [gateway]
+
+volumes:
+  pgdata:

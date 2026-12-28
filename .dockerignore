@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/
+!apps/web/**
+!apps/admin/**
+!packages/**
+!infrastructure/docker/frontend.conf
+!infrastructure/docker/web-config.mjs
+**/node_modules
+**/.angular
+**/dist
+**/.env*
+**/docs
+**/.turbo

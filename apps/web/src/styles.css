@@ -1,0 +1,212 @@
+@import 'tailwindcss';
+
+:root {
+  --canvas: #ffffff;
+  --charcoal: #151217;
+  --surface: #fff3f7;
+  --border: #ececec;
+  --border-strong: #d9d9d9;
+  --placeholder: #6b7280;
+
+  --accent-terracotta: #ad2452;
+  --accent-terracotta-dark: #89173e;
+  --sage-forest: #2b5b3c;
+  --rose-tint: #ff88aa;
+  --status-error: #e74c3c;
+  --status-sale: #dc2626;
+
+  --ink: var(--charcoal);
+  --ink-soft: #63585e;
+  --paper: #ffffff;
+  --backdrop: var(--canvas);
+  --backdrop-hi: #ffffff;
+  --backdrop-lo: var(--surface);
+
+  --ctrl-red: var(--accent-terracotta);
+
+  --chrome-hi: #ffffff;
+  --chrome-mid: #d4d4d8;
+  --chrome-lo: #71717a;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --background: var(--backdrop);
+  --foreground: var(--ink);
+  --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@theme inline {
+  --color-backdrop: var(--backdrop);
+  --color-backdrop-hi: var(--backdrop-hi);
+  --color-backdrop-lo: var(--backdrop-lo);
+  --color-canvas: var(--canvas);
+  --color-charcoal: var(--charcoal);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-placeholder: var(--placeholder);
+  --color-terracotta: var(--accent-terracotta);
+  --color-terracotta-dark: var(--accent-terracotta-dark);
+  --color-sage: var(--sage-forest);
+  --color-forest: var(--sage-forest);
+  --color-rose-tint: var(--rose-tint);
+  --color-error: var(--status-error);
+  --color-sale: var(--status-sale);
+  --color-ctrl-red: var(--ctrl-red);
+
+  --font-heading: var(--font-heading);
+  --font-display: var(--font-heading);
+  --font-sans: var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+::selection {
+  background-color: var(--accent-terracotta);
+  color: var(--paper);
+}
+
+body {
+  background-color: var(--backdrop);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessible focus indicator & visually-hidden utility */
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 2px;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native <dialog> scroll containment (prevents background scroll chaining) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(26, 26, 26, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+/* Modern Shopify-Grade Retail Typography */
+.type-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.type-label {
+  font-family: var(--font-sans);
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Slip Form Fields */
+.slip-field {
+  width: 100%;
+  height: 3rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
+  outline: none;
+  padding: 0.75rem 0 0.5rem;
+  font-size: 1rem;
+  transition: border-color 0.2s ease-out;
+  display: block;
+}
+
+.slip-field::placeholder {
+  color: var(--placeholder);
+}
+
+.slip-field:hover {
+  border-bottom-color: var(--ink);
+}
+
+.slip-field:focus-visible {
+  border-bottom: 2px solid var(--ink);
+}
+
+.slip-field[aria-invalid='true'] {
+  border-bottom: 2px solid var(--status-error);
+}
+
+button:enabled { cursor: pointer; }
+
+/* Print Optimization: Isolates ONLY the official invoice document */
+@media print {
+  header,
+  footer,
+  nav,
+  .no-print,
+  [data-no-print],
+  .order-stepper-container,
+  #toast-container,
+  button,
+  .no-print-area {
+    display: none !important;
+  }
+
+  html,
+  body,
+  main {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+  }
+
+  .printable-invoice-card {
+    border: 1px solid #d4d4d4 !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    page-break-inside: avoid !important;
+    border-radius: 0 !important;
+    display: block !important;
+  }
+
+  .printable-invoice-card * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}
