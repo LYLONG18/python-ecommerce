@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-worker
+  namespace: ecommerce-microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-worker
+  template:
+    metadata:
+      labels:
+        app: notification-worker
+    spec:
+      initContainers:
+        - name: wait-for-notifications
+          image: profashion/notification-service:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until python -c 'import socket; socket.create_connection((\"notification-service\", 8000), 3)'; do sleep 3; done"]
+      containers:
+        - name: notification-worker
+          image: profashion/notification-service:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ec"]
+          args:
+            - python manage.py migrate --check && exec python manage.py notification_worker
+          envFrom:
+            - configMapRef:
+                name: services-config
+          env:
+            - name: DB_NAME
+              value: "notification_db"
+            - name: DB_USER
+              value: "notification_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: NOTIFICATION_DB_PASSWORD
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: NOTIFICATION_SERVICE_SECRET_KEY
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: TELEGRAM_BOT_TOKEN
+            - name: TELEGRAM_CHAT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: TELEGRAM_CHAT_ID
+            - name: SMTP_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: SMTP_PORT
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: SMTP_USER
+            - name: SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: SMTP_PASSWORD
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: ecommerce-microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h postgres -U order_user -d order_db; do sleep 3; done"]
+      containers:
+        - name: order-service
+          image: profashion/order-service:local
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-ec"]
+          args:
+            - python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload
+          envFrom:
+            - configMapRef:
+                name: services-config
+          env:
+            - name: DB_NAME
+              value: "order_db"
+            - name: DB_USER
+              value: "order_user"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: ORDER_DB_PASSWORD
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: ORDER_SERVICE_SECRET_KEY
+            - name: INTERNAL_SERVICE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: INTERNAL_SERVICE_KEY
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: JWT_SECRET_KEY
+            - name: DEFAULT_TAX_RATE
+              valueFrom:
+                secretKeyRef:
+                  name: services-secrets
+                  key: DEFAULT_TAX_RATE
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health/
+              port: 8000
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              memory: 320Mi

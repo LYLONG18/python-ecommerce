@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ecommerce-microservices
+resources:
+  - kubernetes/namespace.yaml
+  - kubernetes/configmaps/services-config.yaml
+  - kubernetes/deployments/postgres.yaml
+  - kubernetes/services/postgres.yaml
+  - kubernetes/deployments/user-service.yaml
+  - kubernetes/services/user-service.yaml
+  - kubernetes/deployments/product-service.yaml
+  - kubernetes/services/product-service.yaml
+  - kubernetes/deployments/order-service.yaml
+  - kubernetes/services/order-service.yaml
+  - kubernetes/deployments/payment-service.yaml
+  - kubernetes/services/payment-service.yaml
+  - kubernetes/deployments/notification-service.yaml
+  - kubernetes/services/notification-service.yaml
+  - kubernetes/deployments/notification-worker.yaml
+  - kubernetes/deployments/gateway.yaml
+  - kubernetes/services/gateway.yaml
+  - kubernetes/deployments/web.yaml
+  - kubernetes/services/web.yaml
+  - kubernetes/deployments/admin.yaml
+  - kubernetes/services/admin.yaml
+  - kubernetes/ingress/gateway-ingress.yaml
+
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - postgres/init/01-init-databases.sql
+
+# Only ever pipe rendered resources to kubectl. The Secret contains credentials.
+secretGenerator:
+  - name: services-secrets
+    envs:
+      - docker/.env

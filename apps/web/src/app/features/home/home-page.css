@@ -1,0 +1,208 @@
+.campaign {
+  position: relative;
+  background: #fc628e;
+  aspect-ratio: 2.17;
+  display: flex;
+  align-items: center;
+}
+.campaign img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 35% top;
+}
+.campaign div {
+  position: relative;
+  margin-left: 55%;
+  width: 39%;
+  font-size: clamp(12px, 1.4vw, 24px);
+}
+h1 {
+  margin: 0.15em 0 0.32em;
+  font: 750 4.3vw/1.02 var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+}
+h1 span {
+  font-weight: 400;
+  color: white;
+}
+.intro {
+  max-width: 32em;
+  font-size: 0.87em;
+  margin-bottom: 1.6em;
+}
+.shop,
+small,
+.products button,
+h2 {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+.shop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  font-size: 0.88em;
+  padding: 0.6em 0;
+}
+.shop:before {
+  content: '';
+  width: 2em;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.2s;
+}
+.shop:hover:before,
+a:hover .shop:before {
+  width: 3em;
+}
+.collections,
+.editorial {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  grid-template-columns: repeat(3, 1fr);
+}
+.collections a {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  text-align: right;
+  padding: 5%;
+  color: white;
+  font: 750 2.1vw/1.2 var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  aspect-ratio: 1.81;
+  background: url('/images/collections.png') 50% top / 100% 300%;
+}
+.collections a:nth-child(2) {
+  justify-content: start;
+  text-align: left;
+  background-position: center;
+}
+.collections a:last-child {
+  color: var(--ink);
+  background-position: bottom;
+  font-size: 1.65vw;
+}
+.collections a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+small {
+  display: block;
+  font-size: 0.55em;
+  font-weight: 500;
+  margin: 0.35em 0;
+}
+.products {
+  position: relative;
+  max-width: 1500px;
+  margin: auto;
+  padding: 2.8vw 2vw;
+  text-align: center;
+}
+h2 {
+  font: 700 clamp(17px, 2vw, 34px)/1.3 var(--font-heading);
+  letter-spacing: 0.21em;
+  margin-bottom: 1em;
+}
+.products button {
+  font-size: clamp(10px, 1vw, 15px);
+  padding: 0.7em 0;
+  margin-bottom: 1.2em;
+}
+.products button:hover,
+button[aria-pressed='true'] {
+  color: var(--accent-terracotta);
+}
+.controls {
+  position: absolute;
+  right: 2vw;
+  top: calc(2.8vw + clamp(17px, 2vw, 34px) * 2.3);
+}
+.controls button {
+  font: 300 28px/1 Arial;
+  margin: 0;
+  padding: 0 0.35em;
+}
+.editorial {
+  grid-template-columns: 5fr 7fr;
+}
+.street,
+.weekend {
+  background: url('/images/editorial.png') left center / 200% 100%;
+}
+.street {
+  aspect-ratio: 1.5;
+}
+.weekend {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding-left: 54%;
+  background-position: right center;
+  font-size: 1.6vw;
+}
+.editorial strong {
+  font: 750 2.55vw/1.5 var(--font-heading);
+}
+.editorial .shop {
+  font-size: 0.85vw;
+}
+@media (max-width: 700px) {
+  .campaign {
+    aspect-ratio: 1.24;
+  }
+  .campaign img {
+    object-position: 28% top;
+  }
+  .campaign div {
+    margin-left: 58%;
+    width: 41%;
+    font-size: 10px;
+  }
+  h1 {
+    font-size: 5.6vw;
+    margin: 0.45em 0;
+  }
+  .intro {
+    display: none;
+  }
+  .collections,
+  .editorial {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+  }
+  .collections a,
+  .collections a:last-child {
+    font-size: 6vw;
+  }
+  .products {
+    padding: 30px 12px;
+  }
+  .controls {
+    position: static;
+    margin: -8px auto 10px;
+  }
+  .controls button {
+    padding: 0 0.8em;
+  }
+  .weekend {
+    aspect-ratio: 1.5;
+    font-size: 3.6vw;
+  }
+  .editorial strong {
+    font-size: 5vw;
+  }
+  .editorial .shop {
+    font-size: 2.4vw;
+  }
+}
